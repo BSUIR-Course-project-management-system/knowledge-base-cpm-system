@@ -1,9 +1,10 @@
 import json
+import logging
 from abc import ABC, abstractmethod
 
+from app.core.exceptions import LoadError
 
-class LoadError(Exception):
-    """Не удалось загрузить данные."""
+logger = logging.getLogger(__name__)
 
 
 class ILoader(ABC):
@@ -26,6 +27,7 @@ class JsonLoader(ILoader):
         self._encoding = encoding
 
     def load(self, file_path: str) -> dict:
+        logger.debug("Загрузка файла %s", file_path)
         try:
             with open(file_path, "r", encoding=self._encoding) as f:
                 result = json.load(f)
@@ -46,4 +48,5 @@ class JsonLoader(ILoader):
             raise LoadError(
                 f"Корень JSON должен быть объектом (формат словаря): {file_path}"
             )
+        logger.info("Загружен %s (%d keys)", file_path, len(result))
         return result
