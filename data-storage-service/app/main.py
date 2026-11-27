@@ -5,7 +5,10 @@ from fastapi.responses import JSONResponse
 
 from app.api import cache, groups, schedule, service, topics
 from app.core.exceptions import CacheNotReadyError, RefreshInProgressError
+from app.core.logging import setup_logging
 from app.storage_module.storage import StubStorage
+
+setup_logging()
 
 
 @asynccontextmanager
