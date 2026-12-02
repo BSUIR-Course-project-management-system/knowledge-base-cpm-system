@@ -19,7 +19,7 @@ from app.config import settings
 router = APIRouter(prefix="/notes", tags=["Assignment Sheets"])
 
 
-@router.get("/fields", response_model=FieldsResponse)
+@router.get("/assignment-sheets/fields", response_model=FieldsResponse)
 async def get_fields(
     request: Request,
     _: CurrentUserOutSchema = Depends(require_roles("student", "admin")),
@@ -31,7 +31,7 @@ async def get_fields(
     )
 
 
-@router.get("/system", response_model=SystemResponse)
+@router.get("/assignment-sheets/system", response_model=SystemResponse)
 async def get_system(
     request: Request,
     _: CurrentUserOutSchema = Depends(require_roles("admin")),
@@ -43,7 +43,7 @@ async def get_system(
     )
 
 
-@router.put("/system", response_model=SystemResponse)
+@router.put("/assignment-sheets/system", response_model=SystemResponse)
 async def put_system(
     payload: SystemValues,
     request: Request,
@@ -57,7 +57,7 @@ async def put_system(
     )
 
 
-@router.patch("/system", response_model=SystemResponse)
+@router.patch("/assignment-sheets/system", response_model=SystemResponse)
 async def patch_system(
     payload: SystemValues,
     request: Request,
@@ -71,7 +71,7 @@ async def patch_system(
     )
 
 
-@router.post("/generate", response_model=GenerateResponse)
+@router.post("/assignment-sheets/generate", response_model=GenerateResponse)
 async def generate(
     payload: StudentPayload,
     request: Request,
@@ -85,7 +85,7 @@ async def generate(
     )
 
 
-@router.get("/files", response_model=FilesResponse)
+@router.get("/assignment-sheets/files", response_model=FilesResponse)
 async def list_files(
     request: Request,
     _: CurrentUserOutSchema = Depends(require_roles("student", "admin")),
@@ -97,7 +97,7 @@ async def list_files(
     )
 
 
-@router.get("/files/{name}")
+@router.get("/assignment-sheets/files/{name}")
 async def download_file(
     name: str,
     request: Request,
