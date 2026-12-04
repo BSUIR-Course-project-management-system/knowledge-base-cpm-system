@@ -12,4 +12,4 @@ router = APIRouter(prefix="/schedule", tags=["schedule"])
 def get_milestones(
     params: Annotated[MilestoneScheduleRequest, Query()], storage: StorageDep
 ):
-    return storage.get_milestones(params.year, params.examiner)
+    return storage.get_milestones(params.year, params.examiner, params.season)
