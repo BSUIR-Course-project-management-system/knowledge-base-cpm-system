@@ -12,11 +12,8 @@ logger = logging.getLogger(__name__)
 
 
 def translate_query(query: str) -> str:
-    """Best-effort Russian-to-English translation for OpenAlex retrieval.
-
-    BGE-M3 itself is multilingual. Translation is only an additional retrieval
-    route because OpenAlex search may return better coverage for English terms.
-    If translation is unavailable, the original query still works.
+    """Лучше всего переводить запрос, если он содержит кириллицу, на английский, чтобы повысить качество поиска.
+       Если перевод не удался, возвращаем исходный запрос.
     """
     if not re.search(r"[А-Яа-яЁё]", query):
         return query
