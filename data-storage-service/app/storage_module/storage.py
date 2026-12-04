@@ -1,20 +1,21 @@
-import json
-
-# import os
-# from dotenv import load_dotenv
+import threading
+from datetime import datetime, timezone
 from typing import Protocol
 
+from app.application.query_service import QueryService
+from app.application.refresh_service import RefreshService
+from app.application.refresh_state import RefreshState
+from app.core.exceptions import RefreshInProgressError
 from app.schemas import (
     GroupOut,
+    MilestoneOut,
     MilestoneScheduleOut,
     RefreshResponse,
+    Season,
+    StudentOut,
     TopicOut,
     TopicRequest,
 )
-from app.storage_module.loader import ILoader, JsonLoader
-
-# from app.storage_module.parser import GoogleSheetsParser
-from app.storage_module.saver import ISaver, JsonSaver
 
 
 class StorageInterface(Protocol):
@@ -23,7 +24,7 @@ class StorageInterface(Protocol):
     ) -> tuple[int, list[TopicOut]]: ...
     def get_topic(self, topic_id: str) -> TopicOut | None: ...
     def get_milestones(
-        self, year: int, examiner: str | None
+        self, year: int, examiner: str | None, season: Season | None = None
     ) -> MilestoneScheduleOut: ...
     def list_groups(self) -> list[GroupOut]: ...
     def get_group(self, group_id: str) -> GroupOut | None: ...
@@ -32,32 +33,6 @@ class StorageInterface(Protocol):
     def run_refresh(self) -> None: ...
     def refresh_status(self) -> RefreshResponse: ...
 
-
-import threading
-from datetime import date, datetime, timezone
-
-from app.core.exceptions import RefreshInProgressError
-from app.schemas import (
-    GroupOut,
-    MilestoneOut,
-    MilestoneScheduleOut,
-    RefreshResponse,
-    StudentOut,
-    TopicOut,
-    TopicRequest,
-)
-
-# LOG_FILE = "table_api/logs/storage.log"
-# load_dotenv()
-# CREDENTIALS_FILE = os.getenv("CREDENTIALS_FILE")
-# FOLDER_ID = os.getenv("GOOGLE_DRIVE_FOLDER_ID")
-# GROUP_DATA_FILE = os.getenv("GROUP_DATA_FILE")
-# TOPIC_DATA_FILE = os.getenv("TOPIC_DATA_FILE")
-# SCHEDULE_DATA_FILE = os.getenv("SCHEDULE_DATA_FILE")
-# if not CREDENTIALS_FILE:
-#     raise ValueError("ОШИБКА: Не найден CREDENTIALS_FILE в .env!")
-# if not FOLDER_ID:
-#     raise ValueError("ОШИБКА: Не найден GOOGLE_DRIVE_FOLDER_ID в .env!")
 
 TOPICS = [
     TopicOut(
@@ -69,7 +44,7 @@ TOPICS = [
         curator="Иванов И.И.",
         examiner="Петров П.П.",
         rounded_final_grade=9,
-        technologies="Python, OSTIS"
+        technologies="Python, OSTIS",
     ),
     TopicOut(
         id="2",
@@ -80,7 +55,7 @@ TOPICS = [
         curator="Сотрудник А.",
         examiner="Сотрудник Б.",
         rounded_final_grade=None,
-        technologies="RAG,Графы знаний,Векторный поиск,Поиск по ключевым словам"
+        technologies="RAG,Графы знаний,Векторный поиск,Поиск по ключевым словам",
     ),
     TopicOut(
         id="3",
@@ -91,7 +66,7 @@ TOPICS = [
         curator="Сотрудник В.",
         examiner="Сотрудник Г.",
         rounded_final_grade=None,
-        technologies=None
+        technologies=None,
     ),
     TopicOut(
         id="4",
@@ -102,7 +77,7 @@ TOPICS = [
         curator="Сотрудник Д.",
         examiner="Сотрудник Е.",
         rounded_final_grade=None,
-        technologies="Логический язык программирования, LLM"
+        technologies="Логический язык программирования, LLM",
     ),
     TopicOut(
         id="5",
@@ -135,7 +110,7 @@ TOPICS = [
         curator="Сотрудник Л.",
         examiner="Сотрудник М.",
         rounded_final_grade=None,
-        technologies="RAG"
+        technologies="RAG",
     ),
     TopicOut(
         id="8",
@@ -146,7 +121,7 @@ TOPICS = [
         curator="Сотрудник Н.",
         examiner="Сотрудник О.",
         rounded_final_grade=None,
-        technologies="SCP"
+        technologies="SCP",
     ),
     TopicOut(
         id="9",
@@ -157,7 +132,7 @@ TOPICS = [
         curator="Сотрудник П.",
         examiner="Сотрудник Р.",
         rounded_final_grade=None,
-        technologies="OSTIS, sc-machine"
+        technologies="OSTIS, sc-machine",
     ),
     TopicOut(
         id="10",
@@ -168,7 +143,7 @@ TOPICS = [
         curator="Сотрудник С.",
         examiner="Сотрудник Т.",
         rounded_final_grade=None,
-        technologies=None
+        technologies=None,
     ),
     TopicOut(
         id="11",
@@ -179,7 +154,7 @@ TOPICS = [
         curator="Сотрудник У.",
         examiner="Сотрудник Ф.",
         rounded_final_grade=None,
-        technologies=None
+        technologies=None,
     ),
 ]
 
@@ -310,9 +285,7 @@ GROUPS = [
 
 
 class StubStorage:
-    """
-    Интерфейс хранилища данных.
-    """
+    """Заглушка хранилища для разработки без внешних данных."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -330,13 +303,29 @@ class StubStorage:
         ]
         return len(items), items[offset : offset + limit]
 
-    def get_milestones(self, year, examiner):
-        items = [
-            m
-            for m in MILESTONES
-            if m.start.year == year and (examiner is None or m.examiner == examiner)
-        ]
-        return MilestoneScheduleOut(year=year, milestones=items)
+    def get_topic(self, topic_id: str) -> TopicOut | None:
+        return next((topic for topic in TOPICS if topic.id == topic_id), None)
+
+    def get_milestones(self, year, examiner, season: Season | None = None):
+        items = (
+            []
+            if season is not None
+            else [
+                m
+                for m in MILESTONES
+                if m.start.year == year
+                and (examiner is None or m.examiner == examiner)
+            ]
+        )
+        return MilestoneScheduleOut(
+            year=year,
+            season=season,
+            milestones={
+                "milestone_1": items,
+                "milestone_2": [],
+                "milestone_3": [],
+            },
+        )
 
     def list_groups(self):
         return GROUPS
@@ -363,211 +352,50 @@ class StubStorage:
 
 
 class Storage:
+    """Фасад хранилища данных.
+
+    Делегирует чтение :class:`QueryService`, обновление —
+    :class:`RefreshService`, а состояние refresh — :class:`RefreshState`.
+
+    :param query: Сервис чтения.
+    :param refresh: Сервис обновления.
+    :param state: Состояние обновления.
     """
-    Класс хранилища данных.
 
-    Представляет собой сущность для выдачи и манипуляций данными другим модулям.
-    Включает в себя парсер Google Таблиц для удаленного хранения большинства данных.
-
-    .. seealso::
-        :class:`GoogleSheetsParser`
-    """
-
-    def __init__(self):
-        ...
-        # self._parser = GoogleSheetsParser(CREDENTIALS_FILE)
-        # self._logger = Logger(LOG_FILE, level="INFO")
-        # self._loader: ILoader = JsonLoader()
-        # self._saver: ISaver = JsonSaver()
-
-    def synchronize(self):
-        """
-        Обновление данных из облака в json файлы.
-
-        """
-        ...
-        # self._logger.info("Storage запрашивает все данные у парсера...")
-        # try:
-        #     data = self._parser.get_all_data_from_cloud(
-        #         self._parser.get_all_sheets_in_folder(FOLDER_ID)
-        #     )
-        #     self._saver.save(TOPIC_DATA_FILE, data["topic_data"])
-        #     self._saver.save(GROUP_DATA_FILE, data["group_data"])
-        #     self._saver.save(SCHEDULE_DATA_FILE, data["schedule_data"])
-        # except Exception as e:
-        #     raise RuntimeError(f"Непредвиденная ошибка: {e}")
-        # self._logger.info("Все данные успешно обновлены!")
-
-    def _load_all_group_data(self) -> None:
-        ...
-        # self._logger.info("Storage запрашивает данные о группе у парсера...")
-        # try:
-        #     data = self._parser.fetch_all_groups(
-        #         self._parser.get_all_sheets_in_folder(FOLDER_ID)
-        #     )
-        #     self._saver.save(data=data, file_path=GROUP_DATA_FILE)
-        #     self._logger.info("Storage загрузил данные о группе в файл")
-        # except Exception as e:
-        #     self._logger.error(f"Ошибка при загрузке данных: {e}")
-        #     return
-
-    def _find_first(self, data, target_key, default=None):
-        """
-        Рекурсивно ищет target_key в словарях и списках.
-        Возвращает первое найденное значение или default.
-        """
-        ...
-        # if isinstance(data, dict):
-        #     if target_key in data:
-        #         return data[target_key]
-        #     for value in data.values():
-        #         result = self._find_first(value, target_key, default)
-        #         if result is not default:
-        #             return result
-        # elif isinstance(data, list):
-        #     for item in data:
-        #         result = self._find_first(item, target_key, default)
-        #         if result is not default:
-        #             return result
-        # return default
-
-    def topics(self):
-        """Получение списка уникальных тем."""
-        ...
-        # unique_topics = {}
-        # # TODO : переделать под новую логику лоадера
-        # data = self._loader.load(GROUP_DATA_FILE)
-        # if data:
-        #     for _, records in data.items():
-        #         for row in records:
-        #             topic = (row.get("topic", "") or "").strip()
-        #             curator = (row.get("curator", "") or "").strip()
-        #             examiner = (row.get("examiner", "") or "").strip()
-        #             description = (
-        #                 row.get("description", "Описание будет добавлено позже")
-        #                 or "Описание будет добавлено позже"
-        #             ).strip()
-        #             date_defence: str = self._find_first(row, "date_defence")
-        #             rounded_final_grade = self._find_first(row, "rounded_final_grade")
-        #             if topic:
-        #                 unique_topics[topic] = {
-        #                     "curator": curator,
-        #                     "examiner": examiner,
-        #                     "description": description,
-        #                     "is_used": True,
-        #                     "date_defence": date_defence,
-        #                     "rounded_final_grade": rounded_final_grade,
-        #                 }
-        # # TODO : переделать под новую логику лоадера
-        # data = self._loader.load(TOPIC_DATA_FILE)
-        # if data:
-        #     for _, records in data.items():
-        #         for row in records:
-        #             topic = (row.get("topic", "") or "").strip()
-        #             curator = (row.get("curator", "") or "").strip()
-        #             examiner = (row.get("examiner", "") or "").strip()
-        #             description = (
-        #                 row.get("description", "Описание будет добавлено позже")
-        #                 or "Описание будет добавлено позже"
-        #             ).strip()
-        #             date_defence: str = self._find_first(row, "date_defence")
-        #             rounded_final_grade = self._find_first(row, "rounded_final_grade")
-        #             if topic not in unique_topics.keys():
-        #                 # if not self._topic_matcher.is_topic_in_list(
-        #                 #     topic, list(unique_topics.keys())
-        #                 # ):
-        #                 unique_topics[topic] = {
-        #                     "curator": curator,
-        #                     "examiner": examiner,
-        #                     "description": description,
-        #                     "is_used": False,
-        #                     "date_defence": date_defence,
-        #                     "rounded_final_grade": rounded_final_grade,
-        #                 }
-
-        # formatted_topics = []
-        # if not unique_topics:
-        #     return json.dumps(formatted_topics, ensure_ascii=False, indent=2)
-        # for idx, (topic, info) in enumerate(unique_topics.items(), start=1):
-        #     formatted_topics.append(
-        #         {
-        #             "id": str(idx),
-        #             "topic": topic,
-        #             "description": info.get("description", "").strip(),
-        #             "is_used": info.get("is_used", False),
-        #             "curator": info.get("curator", ""),
-        #             "examiner": info.get("examiner", ""),
-        #             "date_defence": info.get("date_defence", ""),
-        #             "rounded_final_grade": info.get("rounded_final_grade"),
-        #         }
-        #     )
-
-        # return json.dumps(formatted_topics, indent=2, ensure_ascii=False)
-
-    def examiner_schedule(self, examiner: str, year: int = 2026):
-        """Получение расписания опроцентовок конкретного проверяющего"""
-        ...
-        # self._logger.info("Загрузка данных из файла для графика")
-        # # TODO : переделать под новую логику лоадера
-        # data = self._loader.load(SCHEDULE_DATA_FILE)
-        # if not data:
-        #     data = self._parser.fetch_examiner_schedule(
-        #         self._parser.get_all_sheets_in_folder(FOLDER_ID)
-        #     )
-        # data: dict = data.get(str(year), {})
-        # examiner_data: dict[list] = {
-        #     "milestone_1": [],
-        #     "milestone_2": [],
-        #     "milestone_3": [],
-        # }
-        # for milestone, topics in data.items():
-        #     for topic in topics:
-        #         if (
-        #             examiner.lower().strip()
-        #             in topic.get("examiner", "").lower().strip()
-        #         ):
-        #             examiner_data[milestone].append(topic)
-
-        # return json.dumps(examiner_data, ensure_ascii=False, indent=2)
-
-    def add_topic(
+    def __init__(
         self,
-        *,
-        key_topic: str = "ТЕСТ 2026",
-        topic: str,
-        description: str = "Описание будет добавлено позже",
-        curator: str = "",
-        examiner: str = "",
-    ): ...
+        query: QueryService,
+        refresh: RefreshService,
+        state: RefreshState,
+    ) -> None:
+        self._query = query
+        self._refresh = refresh
+        self._state = state
 
-    #     try:
-    #         self._parser.append_row_with_format(
-    #             spreadsheets_ids=self._parser.get_all_sheets_in_folder(FOLDER_ID),
-    #             key_topic=key_topic,
-    #             worksheet_topic="Темы",
-    #             row_data=[topic, description, curator, examiner],
-    #         )
-    #     except Exception:
-    #         raise Exception("Ошибка добавления в таблицу")
+    def list_topics(
+        self, params: TopicRequest, limit: int, offset: int
+    ) -> tuple[int, list[TopicOut]]:
+        return self._query.list_topics(params, limit=limit, offset=offset)
 
-    # def remove_topic(
-    #     self,
-    #     *,
-    #     key_topic: str = "ТЕСТ 2026",
-    #     topic: str,
-    # ):
-    #     try:
-    #         self._parser.delete_row_by_topic(
-    #             spreadsheets_ids=self._parser.get_all_sheets_in_folder(FOLDER_ID),
-    #             key_topic=key_topic,
-    #             worksheet_topic="Темы",
-    #             theme_topic=topic,
-    #         )
-    #     except Exception:
-    #         raise Exception("Ошибка добавления в таблицу")
+    def get_topic(self, topic_id: str) -> TopicOut | None:
+        return self._query.get_topic(topic_id)
 
+    def get_milestones(
+        self, year: int, examiner: str | None, season: Season | None = None
+    ) -> MilestoneScheduleOut:
+        return self._query.get_milestones(year, examiner, season)
 
-# if __name__ == "__main__":
-#     storage = Storage()
-#     storage.update_data_from_cloud()
-#     print(storage.get_unique_topics())
+    def list_groups(self) -> list[GroupOut]:
+        return self._query.list_groups()
+
+    def get_group(self, group_id: str) -> GroupOut | None:
+        return self._query.get_group(group_id)
+
+    def try_start_refresh(self) -> None:
+        self._state.try_start()
+
+    def run_refresh(self) -> None:
+        self._refresh.run()
+
+    def refresh_status(self) -> RefreshResponse:
+        return self._state.status()
