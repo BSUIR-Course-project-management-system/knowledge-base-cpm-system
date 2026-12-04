@@ -37,8 +37,6 @@ generated-tex/
 **group.json
 **data/
 
-migrations
-
 # Build
 build/
 
