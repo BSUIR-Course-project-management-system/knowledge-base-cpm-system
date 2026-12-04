@@ -3,7 +3,12 @@
 secrets
 data
 tests
+scripts
 __pycache__
 *.pyc
+.pytest_cache
+.coverage
+htmlcov
 .git
 .DS_Store
+credentials.json

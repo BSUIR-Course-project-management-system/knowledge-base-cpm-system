@@ -1,10 +1,12 @@
-import logging
 import logging.config
 
-from app.core.config import settings
 
+def setup_logging(level: str) -> None:
+    """Настраивает корневое логирование приложения.
 
-def setup_logging() -> None:
+    :param level: Уровень логирования, например ``INFO`` или ``DEBUG``.
+    :type level: str
+    """
     logging.config.dictConfig(
         {
             "version": 1,
@@ -21,7 +23,7 @@ def setup_logging() -> None:
                     "stream": "ext://sys.stdout",
                 }
             },
-            "root": {"level": settings.log_level, "handlers": ["console"]},
+            "root": {"level": level.upper(), "handlers": ["console"]},
             "loggers": {
                 "uvicorn": {"level": "INFO"},
                 "httpx": {"level": "WARNING"},

@@ -41,5 +41,9 @@ class SheetsNetworkError(SheetsError):
     """Сетевая ошибка в Google Sheets API."""
 
 
-class SheetsAuthorizationError(Exception):
+class SheetsAuthorizationError(SheetsError):
     """Ошибка авторизации в Google Sheets API."""
+
+
+class ParseError(Exception):
+    """Не удалось разобрать лист Google Sheets."""
