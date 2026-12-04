@@ -76,8 +76,8 @@ services:
     env_file:
       - ./data-storage-service/.env
     environment:
-      DATA_DIR: /data
-      CREDENTIALS_PATH: /secrets/credentials.json
+      CACHE_DIR: /data
+      CREDENTIALS_FILE: /secrets/credentials.json
     ports:
       - "8003:8003"
     volumes:

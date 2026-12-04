@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 SortBy = Literal["grade", "year", "title", "is_used"]
+Season = Literal["spring", "autumn"]
 Year = Annotated[int, Field(ge=1990, le=3000)]
 Name = Annotated[str, Field(min_length=1)]
 
@@ -14,14 +15,17 @@ class Base(BaseModel):
 
 class TopicRequest(Base):
     year: Year | None = None
+    season: Season | None = None
     is_used: bool | None = None
     curator: str | None = None
     examiner: str | None = None
     sort_by: SortBy | None = None
+    reverse: bool = False
 
 
 class MilestoneScheduleRequest(Base):
     year: Year
+    season: Season | None = None
     examiner: str | None = None
 
 
@@ -34,6 +38,7 @@ class RefreshResponse(Base):
 class TopicOut(Base):
     id: str
     year: Year
+    season: Season | None = None
     topic: Name
     description: str | None = None
     is_used: bool = False
@@ -41,7 +46,7 @@ class TopicOut(Base):
     examiner: str | None = None
     date_defence: str | None = None
     rounded_final_grade: int | None = None
-    technologies: str|None = None
+    technologies: str | None = None
 
 
 class TopicsPage(Base):
@@ -61,6 +66,7 @@ class MilestoneOut(Base):
 
 class MilestoneScheduleOut(Base):
     year: Year
+    season: Season | None = None
     milestones: dict[str, list[MilestoneOut]] = {
         "milestone_1": [],
         "milestone_2": [],
@@ -82,4 +88,6 @@ class StudentOut(Base):
 
 class GroupOut(Base):
     group_id: str
+    year: Year | None = None
+    season: Season | None = None
     students: list[StudentOut] = []

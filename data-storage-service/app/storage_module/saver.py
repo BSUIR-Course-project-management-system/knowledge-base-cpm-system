@@ -1,12 +1,14 @@
+import contextlib
 import json
+import logging
 import os
 import tempfile
 from abc import ABC, abstractmethod
 from pathlib import Path
 
+from app.core.exceptions import SaveError
 
-class SaveError(Exception):
-    """Не удалось сохранить данные."""
+logger = logging.getLogger(__name__)
 
 
 class ISaver(ABC):
@@ -32,6 +34,7 @@ class JsonSaver(ISaver):
     def save(self, file_path: str, data: dict) -> None:
         path = Path(file_path)
         tmp_name = None
+        logger.debug("Попытка сохранения файла %s", file_path)
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             with tempfile.NamedTemporaryFile(
@@ -56,5 +59,7 @@ class JsonSaver(ISaver):
         except OSError as e:
             raise SaveError(f"Ошибка записи: {file_path}") from e
         finally:
-            if tmp_name and os.path.exists(tmp_name):
-                os.unlink(tmp_name)
+            if tmp_name:
+                with contextlib.suppress(FileNotFoundError):
+                    os.unlink(tmp_name)
+        logger.info("Успешное сохранение файла %s", file_path)
