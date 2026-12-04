@@ -147,7 +147,7 @@ async def update_data(request: Request):
             detail=f"data-storage error: {e.response.text}",
         )
     except httpx.RequestError as e:
-        logger.error(f"Не удалось дозвониться до data-storage: {e}")
+        logger.error(f"Не удалось установить соединение с data-storage: {e}")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"data-storage unavailable: {e}",
