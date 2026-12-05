@@ -1,43 +1,50 @@
-attrs==26.1.0
-boltons==25.0.0
-certifi==2026.4.22
-cffi==2.0.0
-charset-normalizer==3.4.7
-chromadb==1.5.8
-cryptography==47.0.0
-face==26.0.0
-google-api-core==2.30.3
-google-api-python-client==2.195.0
-google-auth==2.49.2
-google-auth-httplib2==0.3.1
-google-auth-oauthlib==1.3.1
-googleapis-common-protos==1.74.0
-gspread==6.2.1
-httplib2==0.31.2
-holidays==0.96
-idna==3.13
-numpy==2.4.4
-oauthlib==3.3.1
-opentelemetry-api==1.41.1
-opentelemetry-sdk==1.41.1
-opentelemetry-exporter-otlp-proto-grpc==1.41.1
-pandas==3.0.2
-proto-plus==1.27.2
-protobuf==6.33.6
-pyasn1==0.6.3
-pyasn1_modules==0.4.2
-pycparser==3.0
-pyparsing==3.3.2
-pytest-cov==7.1.0
+# common
+fastapi==0.163.0
+uvicorn[standard]==0.34.2
 pytest==9.0.3
-python-dateutil==2.9.0.post0
-python-dotenv==1.2.2
-PyYAML==6.0.3
-requests-oauthlib==2.0.0
-requests==2.33.1
+pytest-cov==7.1.0
+pydantic==2.14.3
+pydantic-settings==2.16.3
+httpx==0.28.1
+
+# api-gateway
+PyJWT[crypto]
+python-multipart==0.0.34
+
+# data-storage-service
+google-api-python-client==2.202.0
+gspread==6.2.1
+pandas==3.1.1
+
+httplib2==0.32.1
+
+# explanatory-note-service
+Jinja2==3.1.6
+
+PyMuPDF==1.26.7
+pylatexenc==2.11
+python-multipart==0.0.34
+fonttools==4.59.2
+
+# schedule-service
+holidays==0.96
+
+# search-service
+chromadb==1.5.8
 sentence-transformers==5.4.1
-six==1.17.0
-uritemplate==4.2.0
-urllib3==2.6.3
-questionary==2.1.1
-RapidFuzz==3.14.5
+
+torch>=2.2.0
+deep-translator==1.11.4
+numpy>=1.26
+
+# theme-generator-service
+
+# user-service
+email-validator
+psycopg2-binary
+pwdlib[argon2]
+PyJWT[crypto]
+sqlalchemy[asyncio]
+asyncpg
+alembic
+aiosqlite
