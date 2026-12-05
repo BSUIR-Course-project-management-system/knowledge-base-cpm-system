@@ -55,7 +55,8 @@ async def login(data: LoginSchema) -> TokenResponseSchema:
 
 @router.post("/auth/logout", response_class=JSONResponse)
 async def logout(
-    request: Request, _: CurrentUserOutSchema = Depends(require_roles("*"))
+    request: Request,
+    _: CurrentUserOutSchema = Depends(require_roles("student", "teacher")),
 ):
     return await request_service(
         "POST",
@@ -66,7 +67,8 @@ async def logout(
 
 @router.post("/auth/refresh", response_model=TokenResponseSchema)
 async def refresh(
-    data: RequestRefreshSchema, _: CurrentUserOutSchema = Depends(require_roles("*"))
+    data: RequestRefreshSchema,
+    _: CurrentUserOutSchema = Depends(require_roles("student", "teacher")),
 ) -> TokenResponseSchema:
     return await request_service(
         "POST",
@@ -135,7 +137,7 @@ async def revoke_user_sessions(
 async def update_profile(
     request: Request,
     schema: StudentUpdateSchema,
-    _: CurrentUserOutSchema = Depends(require_roles("*")),
+    _: CurrentUserOutSchema = Depends(require_roles("student", "teacher")),
 ):
     return await request_service(
         "PATCH",
@@ -147,7 +149,8 @@ async def update_profile(
 
 @router.get("/me", response_model=StudentProfileOut | TeacherProfileOut)
 async def get_profile(
-    request: Request, _: CurrentUserOutSchema = Depends(require_roles("*"))
+    request: Request,
+    _: CurrentUserOutSchema = Depends(require_roles("student", "teacher")),
 ):
     return await request_service(
         "GET", f"{settings.USER_SERVICE_URL}/me", headers=get_proxy_headers(request)

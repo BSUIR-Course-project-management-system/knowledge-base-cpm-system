@@ -48,7 +48,7 @@ async def storage_status(
 @router.get("/groups", response_model=list[GroupOut])
 async def list_groups(
     request: Request,
-    _: CurrentUserOutSchema = Depends(require_roles("*")),
+    _: CurrentUserOutSchema = Depends(require_roles("student", "teacher")),
 ):
     return await request_service(
         "GET",
@@ -61,7 +61,7 @@ async def list_groups(
 async def get_group(
     group_id: str,
     request: Request,
-    _: CurrentUserOutSchema = Depends(require_roles("*")),
+    _: CurrentUserOutSchema = Depends(require_roles("student", "teacher")),
 ):
     return await request_service(
         "GET",
@@ -76,7 +76,7 @@ async def list_topics(
     params: TopicRequest = Depends(),
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
-    _: CurrentUserOutSchema = Depends(require_roles("*")),
+    _: CurrentUserOutSchema = Depends(require_roles("student", "teacher")),
 ):
     return await request_service(
         "GET",

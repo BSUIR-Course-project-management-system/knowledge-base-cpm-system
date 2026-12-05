@@ -91,6 +91,11 @@ class TestUserProxy:
 
         assert response.status_code == 401
 
+    def test_me_rejects_role_that_is_not_listed(self, client):
+        response = client.get("/api/users/me", headers=auth_headers("guest"))
+
+        assert response.status_code == 403
+
     def test_admin_list_is_forbidden_for_student(self, client):
         proxy = AsyncMock(return_value=[])
 

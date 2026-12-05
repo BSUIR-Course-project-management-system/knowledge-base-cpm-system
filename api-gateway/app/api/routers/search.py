@@ -21,7 +21,7 @@ router = APIRouter(prefix="/search", tags=["Search"])
 async def search_by_topic(
     payload: TopicSearchRequest,
     request: Request,
-    _: CurrentUserOutSchema = Depends(require_roles("*")),
+    _: CurrentUserOutSchema = Depends(require_roles("student", "teacher")),
 ):
     return await request_service(
         "POST",

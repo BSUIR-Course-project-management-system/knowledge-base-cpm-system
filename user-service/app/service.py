@@ -295,11 +295,10 @@ class UserService:
                 user_id, **profile_fields
             )
         else:
-            if profile_fields:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Admin has no profile.",
-                )
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Admin has no profile.",
+            )
 
         if not profile:
             raise HTTPException(
@@ -317,12 +316,22 @@ class UserService:
     async def get_profile(
         self, user_id: uuid.UUID, role: str
     ) -> StudentProfileOut | TeacherProfileOut:
-        return (
-            StudentProfileOut.model_validate(
-                await self.profile_repo.get_student_profile(user_id)
+        if role == "student":
+            profile = await self.profile_repo.get_student_profile(user_id)
+            schema = StudentProfileOut
+        elif role == "teacher":
+            profile = await self.profile_repo.get_teacher_profile(user_id)
+            schema = TeacherProfileOut
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Admin has no profile.",
             )
-            if role == "student"
-            else TeacherProfileOut.model_validate(
-                await self.profile_repo.get_teacher_profile(user_id)
+
+        if profile is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="User profile not found",
             )
-        )
+
+        return schema.model_validate(profile)

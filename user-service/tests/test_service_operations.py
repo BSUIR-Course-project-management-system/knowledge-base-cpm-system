@@ -264,6 +264,38 @@ class TestProfileUpdates:
         assert error.value.status_code == 400
         assert error.value.detail == "Admin has no profile."
 
+    def test_admin_empty_update_returns_400(self, service, storage):
+        admin = User(
+            id=uuid.uuid4(),
+            email="admin@example.com",
+            student_number=None,
+            password_hash="hash",
+            role="admin",
+        )
+        storage.users[admin.id] = admin
+
+        with pytest.raises(HTTPException) as error:
+            run(service.update_profile(admin.id))
+
+        assert error.value.status_code == 400
+        assert error.value.detail == "Admin has no profile."
+
+    def test_admin_get_profile_returns_404(self, service, storage):
+        admin = User(
+            id=uuid.uuid4(),
+            email="admin@example.com",
+            student_number=None,
+            password_hash="hash",
+            role="admin",
+        )
+        storage.users[admin.id] = admin
+
+        with pytest.raises(HTTPException) as error:
+            run(service.get_profile(admin.id, "admin"))
+
+        assert error.value.status_code == 404
+        assert error.value.detail == "Admin has no profile."
+
     def test_missing_profile_returns_404(self, service, storage):
         register_student(service)
         user = next(iter(storage.users.values()))

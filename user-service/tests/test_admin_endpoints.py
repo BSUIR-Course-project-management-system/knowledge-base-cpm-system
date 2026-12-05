@@ -1,3 +1,7 @@
+import uuid
+
+from app.models import User
+from app.security import generate_access_token
 from tests.conftest import auth_header, student_payload, teacher_payload
 
 
@@ -94,6 +98,22 @@ class TestCurrentUser:
         assert response.status_code == 200
         assert response.json()["group"] == "421702"
         assert response.json()["first_name"] == "Иван"
+
+    def test_admin_profile_returns_404_instead_of_500(self, client, storage):
+        admin = User(
+            id=uuid.uuid4(),
+            email="admin@example.com",
+            student_number=None,
+            password_hash="hash",
+            role="admin",
+        )
+        storage.users[admin.id] = admin
+        access_token = generate_access_token(admin.id, admin.role, "family-1")
+
+        response = client.get("/me", headers=auth_header(access_token))
+
+        assert response.status_code == 404
+        assert response.json()["detail"] == "Admin has no profile."
 
     def test_teacher_profile_is_returned(self, client):
         register = register_teacher(client)
