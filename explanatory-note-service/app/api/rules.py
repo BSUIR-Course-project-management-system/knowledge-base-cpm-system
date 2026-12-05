@@ -7,7 +7,7 @@ from fastapi import APIRouter
 from ..note_checker.rules.schema import RuleSetView
 from .deps import RuleIndexDep
 
-router = APIRouter(prefix="/rules", tags=["rules"])
+router = APIRouter(prefix="/notes", tags=["rules"])
 
 
 @router.get("/rules", response_model=RuleSetView)

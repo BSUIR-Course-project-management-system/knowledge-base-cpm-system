@@ -141,7 +141,7 @@ async def check_note(
 
     return await request_service(
         "POST",
-        f"{settings.EXPLANATORY_NOTE_SERVICE_URL}/notes/notes:check",
+        f"{settings.EXPLANATORY_NOTE_SERVICE_URL}/notes/check",
         files=files_to_send,
         headers=get_proxy_headers(request),
         timeout=60,
@@ -164,6 +164,6 @@ async def get_rules(
 ):
     return await request_service(
         "GET",
-        f"{settings.EXPLANATORY_NOTE_SERVICE_URL}/rules/rules",
+        f"{settings.EXPLANATORY_NOTE_SERVICE_URL}/notes/rules",
         headers=get_proxy_headers(request),
     )

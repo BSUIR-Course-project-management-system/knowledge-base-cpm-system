@@ -4,7 +4,6 @@ import io
 import zipfile
 
 from fastapi.testclient import TestClient
-
 from pdf_factory import build_clean_note
 
 TEX = r"""
@@ -67,7 +66,7 @@ def _zip_bytes(files: dict[str, bytes]) -> bytes:
 
 
 def test_check_tex_returns_findings(client):
-    response = client.post("/notes/notes:check", files=_tex_files(TEX))
+    response = client.post("/notes/check", files=_tex_files(TEX))
     assert response.status_code == 200
     payload = response.json()
 
@@ -79,7 +78,7 @@ def test_check_tex_returns_findings(client):
 
 def test_single_file_field_is_accepted(client):
     response = client.post(
-        "/notes/notes:check",
+        "/notes/check",
         files={"file": ("note.tex", TEX.encode(), "text/x-tex")},
     )
     assert response.status_code == 200
@@ -89,17 +88,26 @@ def test_single_file_field_is_accepted(client):
 def test_single_file_field_accepts_pdf(client, tmp_path):
     path = build_clean_note(tmp_path / "clean.pdf")
     response = client.post(
-        "/notes/notes:check",
+        "/notes/check",
         files={"file": ("clean.pdf", path.read_bytes(), "application/pdf")},
     )
     assert response.status_code == 200
     assert response.json()["document"]["source_type"] == "pdf"
 
 
+def test_single_file_endpoint_accepts_tex(client):
+    response = client.post(
+        "/notes/check-file",
+        files={"file": ("note.tex", TEX.encode(), "text/x-tex")},
+    )
+    assert response.status_code == 200
+    assert response.json()["document"]["files"] == ["note.tex"]
+
+
 def test_single_file_endpoint_accepts_pdf(client, tmp_path):
     path = build_clean_note(tmp_path / "clean.pdf")
     response = client.post(
-        "/notes/notes:check-file",
+        "/notes/check-file",
         files={"file": ("clean.pdf", path.read_bytes(), "application/pdf")},
     )
     assert response.status_code == 200
@@ -140,7 +148,7 @@ def test_check_multiple_tex_files_keeps_upload_order(client):
             ),
         ),
     ]
-    response = client.post("/notes/notes:check", files=files)
+    response = client.post("/notes/check", files=files)
     assert response.status_code == 200
     assert response.json()["document"]["files"] == ["1-analysis.tex", "2-design.tex"]
 
@@ -154,7 +162,7 @@ def test_check_zip_with_tex_sections(client):
         }
     )
     response = client.post(
-        "/notes/notes:check", files=[("files", ("note.zip", data, "application/zip"))]
+        "/notes/check", files=[("files", ("note.zip", data, "application/zip"))]
     )
     assert response.status_code == 200
     assert response.json()["document"]["files"] == [
@@ -166,7 +174,7 @@ def test_check_zip_with_tex_sections(client):
 def test_check_pdf_returns_pages(client, tmp_path):
     path = build_clean_note(tmp_path / "clean.pdf")
     response = client.post(
-        "/notes/notes:check",
+        "/notes/check",
         files=[("files", ("clean.pdf", path.read_bytes(), "application/pdf"))],
     )
     assert response.status_code == 200
@@ -183,14 +191,14 @@ def test_mixed_pdf_and_tex_is_rejected(client, tmp_path):
         ("files", ("clean.pdf", path.read_bytes(), "application/pdf")),
         ("files", ("note.tex", TEX.encode(), "text/x-tex")),
     ]
-    response = client.post("/notes/notes:check", files=files)
+    response = client.post("/notes/check", files=files)
     assert response.status_code == 422
     assert "не смешивая" in response.json()["detail"]
 
 
 def test_unsupported_format_is_rejected(client):
     response = client.post(
-        "/notes/notes:check",
+        "/notes/check",
         files=[("files", ("note.docx", b"...", "application/msword"))],
     )
     assert response.status_code == 415
@@ -198,14 +206,14 @@ def test_unsupported_format_is_rejected(client):
 
 
 def test_missing_files_are_rejected(client):
-    response = client.post("/notes/notes:check")
+    response = client.post("/notes/check")
     assert response.status_code == 422
     assert "Приложите файл" in response.json()["detail"]
 
 
 def test_broken_zip_is_rejected(client):
     response = client.post(
-        "/notes/notes:check",
+        "/notes/check",
         files=[("files", ("note.zip", b"not a zip", "application/zip"))],
     )
     assert response.status_code == 400
@@ -215,7 +223,7 @@ def test_broken_zip_is_rejected(client):
 def test_zip_without_tex_is_rejected(client):
     data = _zip_bytes({"readme.txt": b"no tex here"})
     response = client.post(
-        "/notes/notes:check", files=[("files", ("note.zip", data, "application/zip"))]
+        "/notes/check", files=[("files", ("note.zip", data, "application/zip"))]
     )
     assert response.status_code == 422
     assert ".tex" in response.json()["detail"]
@@ -224,7 +232,7 @@ def test_zip_without_tex_is_rejected(client):
 def test_zip_path_traversal_is_rejected(client):
     data = _zip_bytes({"../evil.tex": b"\\section{1 A}Text"})
     response = client.post(
-        "/notes/notes:check", files=[("files", ("note.zip", data, "application/zip"))]
+        "/notes/check", files=[("files", ("note.zip", data, "application/zip"))]
     )
     assert response.status_code == 400
     assert "недопустимый путь" in response.json()["detail"]
@@ -232,7 +240,7 @@ def test_zip_path_traversal_is_rejected(client):
 
 def test_corrupt_pdf_is_rejected(client):
     response = client.post(
-        "/notes/notes:check",
+        "/notes/check",
         files=[("files", ("broken.pdf", b"not a pdf", "application/pdf"))],
     )
     assert response.status_code == 422
@@ -241,7 +249,7 @@ def test_corrupt_pdf_is_rejected(client):
 
 def test_binary_tex_is_rejected(client):
     response = client.post(
-        "/notes/notes:check",
+        "/notes/check",
         files=[("files", ("note.tex", b"\x00\x01\x02binary", "text/x-tex"))],
     )
     assert response.status_code == 422
@@ -249,7 +257,7 @@ def test_binary_tex_is_rejected(client):
 
 
 def test_response_contains_bibliography_statistics(client):
-    response = client.post("/notes/notes:check", files=_tex_files(CLEAN_TEX))
+    response = client.post("/notes/check", files=_tex_files(CLEAN_TEX))
     assert response.status_code == 200
     stats = response.json()["stats"]["bibliography"]
     assert stats["total"] == 10
@@ -258,13 +266,13 @@ def test_response_contains_bibliography_statistics(client):
 
 
 def test_repeated_check_is_identical(client):
-    first = client.post("/notes/notes:check", files=_tex_files(TEX)).json()
-    second = client.post("/notes/notes:check", files=_tex_files(TEX)).json()
+    first = client.post("/notes/check", files=_tex_files(TEX)).json()
+    second = client.post("/notes/check", files=_tex_files(TEX)).json()
     assert first == second
 
 
 def test_clean_tex_has_no_findings(client):
-    response = client.post("/notes/notes:check", files=_tex_files(CLEAN_TEX))
+    response = client.post("/notes/check", files=_tex_files(CLEAN_TEX))
     assert response.status_code == 200
     assert response.json()["findings"] == []
 
@@ -276,7 +284,7 @@ def test_total_size_limit(monkeypatch, tmp_path):
 
     with TestClient(app) as test_client:
         response = test_client.post(
-            "/notes/notes:check",
+            "/notes/check",
             files=_tex_files(r"\section{1 АНАЛИЗ}Слишком длинный текст."),
         )
     assert response.status_code == 413

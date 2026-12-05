@@ -12,7 +12,7 @@ from .notes_input import build_document, read_uploads
 router = APIRouter(prefix="/notes", tags=["notes"])
 
 
-@router.post("/notes:check", response_model=CheckResponse)
+@router.post("/check", response_model=CheckResponse)
 async def check_note(
     checker: NoteCheckerDep,
     settings: SettingsDep,
@@ -43,7 +43,7 @@ async def check_note(
     )
 
 
-@router.post("/notes:check-file", response_model=CheckResponse)
+@router.post("/check-file", response_model=CheckResponse)
 async def check_note_file(
     checker: NoteCheckerDep,
     settings: SettingsDep,
