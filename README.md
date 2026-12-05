@@ -30,7 +30,7 @@ Cистема для хранения историй курсовых/дипло
 | `search-service`           | 8002  | Семантический поиск и подбор тем (ChromaDB)       |
 | `data-storage-service`     | 8003  | Хранение данных (кэш, интеграция с Google Sheets) |
 | `schedule-service`         | 8004  | Управление расписанием                            |
-| `explanatory-note-service` | 8005  | Генерация пояснительных записок (LaTeX)           |
+| `explanatory-note-service` | 8005  | Работа с пояснительными записками (LaTeX)           |
 | `theme-generator-service`  | 8006  | Генерация тем с помощью LLM                       |
 | `ollama`                   | 11434 | Локальный LLM-сервер                              |
 
