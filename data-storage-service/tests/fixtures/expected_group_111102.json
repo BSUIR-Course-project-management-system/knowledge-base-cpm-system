@@ -1,0 +1,32 @@
+[
+  {
+    "numb": 1,
+    "student": "Иванов Иван",
+    "topic": "Тема А",
+    "topic_comment": "Хорошая",
+    "curator": "Куратор А",
+    "curatorship": {
+      "note": "Замечание",
+      "penalty_point": 2
+    },
+    "grades": {
+      "final_grade": 8,
+      "rounded_final_grade": 8
+    }
+  },
+  {
+    "numb": 2,
+    "student": "Петров Пётр",
+    "topic": "Тема Б",
+    "topic_comment": null,
+    "curator": "Куратор Б",
+    "curatorship": {
+      "note": null,
+      "penalty_point": null
+    },
+    "grades": {
+      "final_grade": 9,
+      "rounded_final_grade": 9
+    }
+  }
+]

@@ -1,0 +1,50 @@
+{
+  "milestone_1": [
+    {
+      "topic": "Тема А",
+      "examiner": "Иванов",
+      "numb": "1",
+      "day": "09.04",
+      "time": {
+        "start": "10:00",
+        "end": "10:30"
+      },
+      "format": "очно"
+    },
+    {
+      "topic": "Тема Б",
+      "examiner": "Иванов",
+      "numb": "1",
+      "day": "09.04",
+      "time": {
+        "start": "10:30",
+        "end": "11:00"
+      },
+      "format": ""
+    }
+  ],
+  "milestone_2": [
+    {
+      "topic": "Тема C",
+      "examiner": "Петров",
+      "numb": "1",
+      "day": "10.04",
+      "time": {
+        "start": "12:00",
+        "end": "12:30"
+      },
+      "format": "онлайн"
+    },
+    {
+      "topic": "Тема D",
+      "examiner": "Петров",
+      "numb": "2",
+      "day": "10.04",
+      "time": {
+        "start": "12:30",
+        "end": "13:00"
+      },
+      "format": ""
+    }
+  ]
+}

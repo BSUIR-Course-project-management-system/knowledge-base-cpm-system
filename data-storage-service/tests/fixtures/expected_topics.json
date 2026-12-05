@@ -1,0 +1,16 @@
+[
+  {
+    "topic": "Тема 1",
+    "description": "Описание 1",
+    "curator": "Куратор 1",
+    "examiner": "Проверяющий 1",
+    "technologies": "Python"
+  },
+  {
+    "topic": "Тема 2",
+    "description": null,
+    "curator": "Куратор 2",
+    "examiner": "Проверяющий 2",
+    "technologies": null
+  }
+]
