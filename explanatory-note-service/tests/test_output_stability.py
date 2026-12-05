@@ -9,7 +9,23 @@ from app.task_sheet_filler.service import TaskSheetService
 GOLDEN = Path(__file__).parent / "golden"
 FILE_NAMES = ("course_task.tex", "course_title.tex")
 
-SPECIAL_STUDENT = dict(STUDENT_EXAMPLE)
+# Значения, с которыми снимались эталонные файлы. Публичный STUDENT_EXAMPLE
+# с тех пор менялся, поэтому для проверки стабильности рендера он не подходит.
+GOLDEN_STUDENT = dict(STUDENT_EXAMPLE)
+GOLDEN_STUDENT.update(
+    {
+        "student_group_code": "ИУ-21",
+        "source_data_for_project": ["Методическое пособие по курсовому проектированию"],
+        "note_sections": [
+            "Обзор аналогов",
+            "Формализация требований",
+            "Проектирование модулей",
+        ],
+        "graphic_material": ["Компьютерная презентация курсового проекта"],
+    }
+)
+
+SPECIAL_STUDENT = dict(GOLDEN_STUDENT)
 SPECIAL_STUDENT.update(
     {
         "project_system_name": r"Система A_B & $100% #1",
@@ -31,7 +47,7 @@ def _generate(student, out_dir):
 
 
 def test_basic_output_matches_golden(out_dir):
-    _generate(STUDENT_EXAMPLE, out_dir)
+    _generate(GOLDEN_STUDENT, out_dir)
     for name in FILE_NAMES:
         assert (out_dir / name).read_bytes() == (GOLDEN / "basic" / name).read_bytes()
 

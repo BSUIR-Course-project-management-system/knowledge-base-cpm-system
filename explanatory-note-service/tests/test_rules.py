@@ -124,7 +124,7 @@ def test_catalog_matches_checker_registry():
 
 
 def test_rules_endpoint_returns_compact_set(client):
-    response = client.get("/rules")
+    response = client.get("/rules/rules")
     assert response.status_code == 200
     payload = response.json()
     assert payload["version"] == "2.2.0"

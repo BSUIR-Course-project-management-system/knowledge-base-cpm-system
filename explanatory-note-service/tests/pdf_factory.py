@@ -12,19 +12,26 @@ FONT_CANDIDATES = (
     "/usr/share/fonts/TTF/DejaVuSans.ttf",
     "/usr/share/fonts/dejavu/DejaVuSans.ttf",
     "/Library/Fonts/Arial Unicode.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
 )
 BOLD_CANDIDATES = (
     "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf",
     "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+    "/Library/Fonts/Arial Bold.ttf",
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
 )
 
 
 def font_paths() -> tuple[str, str]:
     regular = next((path for path in FONT_CANDIDATES if Path(path).is_file()), None)
-    bold = next((path for path in BOLD_CANDIDATES if Path(path).is_file()), regular)
-    if regular is None or bold is None:
+    bold = next((path for path in BOLD_CANDIDATES if Path(path).is_file()), None)
+    if regular is None:
         pytest.skip("в системе нет шрифта с кириллицей для генерации PDF")
+    if bold is None:
+        # Подставить обычный шрифт вместо жирного нельзя: тогда заголовки
+        # не распознаются как жирные и тесты падают по неверной причине.
+        pytest.skip("в системе нет жирного шрифта с кириллицей для генерации PDF")
     return regular, bold
 
 

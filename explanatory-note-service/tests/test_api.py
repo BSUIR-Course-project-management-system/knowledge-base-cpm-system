@@ -6,7 +6,7 @@ def test_health(client):
 
 
 def test_fields_schema_for_gui(client):
-    data = client.get("/api/v1/fields").json()
+    data = client.get("/assignment-sheets/fields").json()
     assert "year" in data["system"]
     assert "project_system_name" in data["student"]
     assert data["student"]["project_system_name"]["max_chars"] == 90
@@ -14,40 +14,42 @@ def test_fields_schema_for_gui(client):
 
 
 def test_system_patch_changes_revision_and_output(client, out_dir):
-    before = client.get("/api/v1/system").json()
-    response = client.patch("/api/v1/system", json={"year": "2027"})
+    before = client.get("/assignment-sheets/system").json()
+    response = client.patch("/assignment-sheets/system", json={"year": "2027"})
     assert response.status_code == 200
     after = response.json()
     assert after["values"]["year"] == "2027"
     assert after["revision"] == before["revision"] + 1
 
-    generated = client.post("/api/v1/generate", json=STUDENT_EXAMPLE)
+    generated = client.post("/assignment-sheets/generate", json=STUDENT_EXAMPLE)
     assert generated.status_code == 200
     assert generated.json()["system_revision"] == after["revision"]
     assert "2027" in (out_dir / "course_title.tex").read_text("utf-8")
 
 
 def test_system_put_replaces_values(client):
-    response = client.put("/api/v1/system", json={"year": "2030"})
+    response = client.put("/assignment-sheets/system", json={"year": "2030"})
     assert response.status_code == 422
     assert any("не задано в system" in error for error in response.json()["detail"]["errors"])
 
 
 def test_system_rejects_student_fields(client):
-    response = client.patch("/api/v1/system", json={"project_system_name": "x"})
+    response = client.patch(
+        "/assignment-sheets/system", json={"project_system_name": "x"}
+    )
     assert response.status_code == 422
     assert any("поле студента" in error for error in response.json()["detail"]["errors"])
 
 
 def test_system_int_is_coerced(client):
-    response = client.patch("/api/v1/system", json={"note_blank_rows": "3"})
+    response = client.patch("/assignment-sheets/system", json={"note_blank_rows": "3"})
     assert response.status_code == 200
     assert response.json()["values"]["note_blank_rows"] == 3
 
 
 def test_too_many_prefixes_are_rejected(client):
     response = client.patch(
-        "/api/v1/system",
+        "/assignment-sheets/system",
         json={"note_section_prefixes": [f"Раздел {i}" for i in range(11)]},
     )
     assert response.status_code == 422
@@ -55,28 +57,28 @@ def test_too_many_prefixes_are_rejected(client):
 
 
 def test_generate_and_download(client):
-    response = client.post("/api/v1/generate", json=STUDENT_EXAMPLE)
+    response = client.post("/assignment-sheets/generate", json=STUDENT_EXAMPLE)
     assert response.status_code == 200
     files = response.json()["files"]
     assert [file["name"] for file in files] == ["course_task.tex", "course_title.tex"]
 
-    listing = client.get("/api/v1/files").json()["files"]
+    listing = client.get("/assignment-sheets/files").json()["files"]
     assert len(listing) == 2
 
-    downloaded = client.get("/api/v1/files/course_task.tex")
+    downloaded = client.get("/assignment-sheets/files/course_task.tex")
     assert downloaded.status_code == 200
     assert downloaded.headers["content-type"].startswith("application/x-tex")
-    assert client.get("/api/v1/files/unknown.tex").status_code == 404
+    assert client.get("/assignment-sheets/files/unknown.tex").status_code == 404
 
 
 def test_validation_errors_keep_cli_wording(client):
-    response = client.post("/api/v1/generate", json={})
+    response = client.post("/assignment-sheets/generate", json={})
     assert response.status_code == 422
     errors = response.json()["detail"]["errors"]
     assert "'project_system_name': обязательное поле не заполнено" in errors
 
     response = client.post(
-        "/api/v1/generate", json={**STUDENT_EXAMPLE, "year": "2026"}
+        "/assignment-sheets/generate", json={**STUDENT_EXAMPLE, "year": "2026"}
     )
     assert response.status_code == 422
     assert any("системное поле" in error for error in response.json()["detail"]["errors"])
