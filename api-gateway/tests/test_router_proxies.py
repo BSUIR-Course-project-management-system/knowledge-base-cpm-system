@@ -307,7 +307,7 @@ class TestUserAdminRoutes:
             register = client.post("/api/users/register/teacher", json=teacher)
             login = client.post(
                 "/api/users/auth/login",
-                json={"login": "teacher@example.com", "password": "secret123"},
+                json={"login": "teacher@example.com", "password": "Secret123!"},
             )
 
         assert register.status_code == 200

@@ -227,8 +227,8 @@ def student_payload(**overrides) -> dict:
         "group": "421702",
         "student_number": "42170201",
         "email": "student@example.com",
-        "password": "secret123",
-        "password_confirm": "secret123",
+        "password": "Secret123!",
+        "password_confirm": "Secret123!",
         "role": "student",
     }
     data.update(overrides)
@@ -241,8 +241,8 @@ def teacher_payload(**overrides) -> dict:
         "surname": "Петрова",
         "middle_name": "Ивановна",
         "email": "teacher@example.com",
-        "password": "secret123",
-        "password_confirm": "secret123",
+        "password": "Secret123!",
+        "password_confirm": "Secret123!",
         "role": "teacher",
     }
     data.update(overrides)

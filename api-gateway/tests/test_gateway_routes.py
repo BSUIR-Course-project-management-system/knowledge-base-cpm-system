@@ -33,6 +33,17 @@ class TestUserProxy:
         assert kwargs["body"]["email"] == "student@example.com"
         assert kwargs["body"]["student_number"] == "42170201"
 
+    def test_weak_password_is_rejected_before_proxying(self, client):
+        proxy = AsyncMock()
+        payload = student_payload(password="secret123", password_confirm="secret123")
+
+        with patch("app.api.routers.user.request_service", proxy):
+            response = client.post("/api/users/register/students", json=payload)
+
+        assert response.status_code == 422
+        assert "uppercase letter" in response.text
+        proxy.assert_not_awaited()
+
     def test_login_is_proxied(self, client):
         proxy = AsyncMock(
             return_value={"access_token": "access", "refresh_token": "refresh"}
@@ -41,13 +52,13 @@ class TestUserProxy:
         with patch("app.api.routers.user.request_service", proxy):
             response = client.post(
                 "/api/users/auth/login",
-                json={"login": "42170201", "password": "secret123"},
+                json={"login": "42170201", "password": "Secret123!"},
             )
 
         assert response.status_code == 200
         args, kwargs = proxy.await_args
         assert args == ("POST", f"{settings.USER_SERVICE_URL}/auth/login")
-        assert kwargs["body"] == {"login": "42170201", "password": "secret123"}
+        assert kwargs["body"] == {"login": "42170201", "password": "Secret123!"}
 
     def test_me_forwards_authorization_header(self, client):
         proxy = AsyncMock(

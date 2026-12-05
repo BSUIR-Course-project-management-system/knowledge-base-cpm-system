@@ -6,8 +6,9 @@ from app.schemas import (
     MAX_TECHNOLOGIES,
     StudentRegistrationSchema,
     StudentUpdateSchema,
+    TeacherRegistrationSchema,
 )
-from tests.conftest import student_payload
+from tests.conftest import student_payload, teacher_payload
 
 
 class TestStudentRegistrationValidation:
@@ -48,3 +49,34 @@ class TestTechnologiesNormalization:
 
         with pytest.raises(ValidationError, match="Too many technologies"):
             StudentUpdateSchema(technologies=names)
+
+
+class TestPasswordPolicy:
+    @pytest.mark.parametrize(
+        ("password", "message"),
+        [
+            ("Secr3t!", "at least 8 characters"),
+            ("secret123!", "uppercase letter"),
+            ("SECRET123!", "lowercase letter"),
+            ("Secret!!!", "one digit"),
+            ("Secret123", "special character"),
+        ],
+    )
+    def test_rejects_weak_password(self, password, message):
+        with pytest.raises(ValidationError, match=message):
+            StudentRegistrationSchema(
+                **student_payload(password=password, password_confirm=password)
+            )
+
+    def test_accepts_compliant_password(self):
+        schema = StudentRegistrationSchema(
+            **student_payload(password="Secret123!", password_confirm="Secret123!")
+        )
+
+        assert schema.password == "Secret123!"
+
+    def test_teacher_password_uses_same_policy(self):
+        with pytest.raises(ValidationError, match="uppercase letter"):
+            TeacherRegistrationSchema(
+                **teacher_payload(password="secret123!", password_confirm="secret123!")
+            )

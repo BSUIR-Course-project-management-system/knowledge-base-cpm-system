@@ -48,7 +48,7 @@ class TestRegistrationErrors:
             register_student(
                 service,
                 email="second@example.com",
-                password_confirm="secret123",
+                password_confirm="Secret123!",
             )
 
         assert error.value.status_code == 409
@@ -197,7 +197,7 @@ class TestSessionRevocation:
     def test_revoke_user_sessions_returns_count(self, service, storage):
         register_student(service)
         user = next(iter(storage.users.values()))
-        run(service.login(LoginSchema(login="42170201", password="secret123")))
+        run(service.login(LoginSchema(login="42170201", password="Secret123!")))
 
         assert run(service.revoke_user_sessions(user.id)) == 2
 

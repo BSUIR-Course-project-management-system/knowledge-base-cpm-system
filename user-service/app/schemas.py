@@ -5,6 +5,23 @@ import re
 
 MAX_TECH_LENGTH = 50
 MAX_TECHNOLOGIES = 10
+PASSWORD_MIN_LENGTH = 8
+
+
+def validate_password_strength(value: str) -> str:
+    if len(value) < PASSWORD_MIN_LENGTH:
+        raise ValueError(
+            f"Password must be at least {PASSWORD_MIN_LENGTH} characters long."
+        )
+    if not any(char.isupper() for char in value):
+        raise ValueError("Password must contain at least one uppercase letter.")
+    if not any(char.islower() for char in value):
+        raise ValueError("Password must contain at least one lowercase letter.")
+    if not any(char.isdigit() for char in value):
+        raise ValueError("Password must contain at least one digit.")
+    if not any(not char.isalnum() and not char.isspace() for char in value):
+        raise ValueError("Password must contain at least one special character.")
+    return value
 
 
 class LoginSchema(BaseModel):
@@ -36,6 +53,11 @@ class StudentRegistrationSchema(BaseModel):
     password_confirm: str
     role: str = "student"
 
+    @field_validator("password", mode="after")
+    @classmethod
+    def password_matches_policy(cls, value: str) -> str:
+        return validate_password_strength(value)
+
     @field_validator("student_number", mode="after")
     @classmethod
     def valid_student_number(cls, value: str) -> str:
@@ -63,6 +85,11 @@ class TeacherRegistrationSchema(BaseModel):
     password: str
     password_confirm: str
     role: str = "teacher"
+
+    @field_validator("password", mode="after")
+    @classmethod
+    def password_matches_policy(cls, value: str) -> str:
+        return validate_password_strength(value)
 
 
 class RequestRefreshSchema(BaseModel):

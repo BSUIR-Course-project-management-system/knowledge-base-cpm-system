@@ -67,7 +67,7 @@ class TestLoginSecurity:
         )
         unknown_user = client.post(
             "/auth/login",
-            json=login_payload("99999999", "secret123"),
+            json=login_payload("99999999", "Secret123!"),
         )
 
         assert wrong_password.status_code == 401
@@ -161,10 +161,10 @@ class TestSessionRevocation:
         register = client.post("/auth/register/student", json=student_payload())
         user = next(iter(storage.users.values()))
         first_login = client.post(
-            "/auth/login", json=login_payload("42170201", "secret123")
+            "/auth/login", json=login_payload("42170201", "Secret123!")
         )
         second_login = client.post(
-            "/auth/login", json=login_payload("42170201", "secret123")
+            "/auth/login", json=login_payload("42170201", "Secret123!")
         )
 
         refresh_tokens = [
