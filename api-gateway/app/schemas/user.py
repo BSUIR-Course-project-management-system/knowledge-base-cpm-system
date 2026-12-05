@@ -51,7 +51,6 @@ class StudentRegistrationSchema(BaseModel):
     email: EmailStr
     password: str
     password_confirm: str
-    role: str = "student"
 
     @field_validator("password", mode="after")
     @classmethod
@@ -84,7 +83,6 @@ class TeacherRegistrationSchema(BaseModel):
     email: EmailStr
     password: str
     password_confirm: str
-    role: str = "teacher"
 
     @field_validator("password", mode="after")
     @classmethod

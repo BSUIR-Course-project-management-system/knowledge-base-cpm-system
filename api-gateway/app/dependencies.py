@@ -16,7 +16,7 @@ def get_current_user(
 
 def require_roles(*roles):
     async def checker(user=Depends(get_current_user)) -> CurrentUserOutSchema:
-        if roles == ("*",):
+        if roles == ("*",) or user.role == "admin":
             return user
 
         if user.role not in roles:

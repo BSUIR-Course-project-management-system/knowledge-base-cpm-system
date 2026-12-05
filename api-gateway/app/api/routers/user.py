@@ -24,19 +24,23 @@ router = APIRouter(prefix="/users", tags=["Users"])
 
 @router.post("/register/students", response_model=TokenResponseSchema)
 async def register_student(schema: StudentRegistrationSchema) -> TokenResponseSchema:
+    body=schema.model_dump()
+    body["role"] = "student"
     return await request_service(
         "POST",
         f"{settings.USER_SERVICE_URL}/auth/register/student",
-        body=schema.model_dump(),
+        body=body,
     )
 
 
 @router.post("/register/teacher", response_model=TokenResponseSchema)
 async def register_teacher(schema: TeacherRegistrationSchema) -> TokenResponseSchema:
+    body = schema.model_dump()
+    body["role"] = "teacher"
     return await request_service(
         "POST",
         f"{settings.USER_SERVICE_URL}/auth/register/teacher",
-        body=schema.model_dump(),
+        body=body,
     )
 
 
