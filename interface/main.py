@@ -1,14 +1,13 @@
-from interface.program_cli import ProgramCLI
-from table_api.src.storage import Storage
-import time
+"""Точка входа консольного интерфейса."""
+
+from __future__ import annotations
+
+from interface.app import Application
 
 
-def main():
-    cli = ProgramCLI(Storage())
-
-    print("\n[Успех] Программа собрана! Запуск интерфейса...\n")
-    time.sleep(1)
-    cli.cmdloop()
+def main() -> None:
+    """Запустить консольный интерфейс."""
+    Application().run()
 
 
 if __name__ == "__main__":
