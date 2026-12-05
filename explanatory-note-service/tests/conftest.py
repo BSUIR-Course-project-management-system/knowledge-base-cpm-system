@@ -2,6 +2,19 @@ import pytest
 from fastapi.testclient import TestClient
 
 
+@pytest.fixture(autouse=True)
+def reset_speller_checker():
+    """Не оставляет открытый клиент Спеллера между тестами."""
+    try:
+        from app.note_checker.spelling.service import reset_checker
+    except ImportError:  # модуль орфографии может быть удалён
+        yield
+        return
+    reset_checker()
+    yield
+    reset_checker()
+
+
 @pytest.fixture
 def out_dir(tmp_path):
     return tmp_path / "out"

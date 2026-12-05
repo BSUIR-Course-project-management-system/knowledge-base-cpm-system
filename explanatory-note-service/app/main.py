@@ -28,7 +28,17 @@ async def lifespan(app: FastAPI):
     # повреждённым rules.json и выдавать искажённый результат.
     app.state.rules = RuleIndex(load_rule_set(settings.rules_path))
     app.state.checker = NoteChecker(app.state.rules)
-    yield
+    try:
+        yield
+    finally:
+        # Модуль орфографии необязателен: при его удалении импорт просто не
+        # найдётся, и остальной сервис продолжит работать.
+        try:
+            from .note_checker.spelling.service import reset_checker
+        except ImportError:
+            pass
+        else:
+            reset_checker()
 
 
 app = FastAPI(

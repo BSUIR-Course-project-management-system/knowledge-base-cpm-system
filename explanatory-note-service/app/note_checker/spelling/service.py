@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import threading
 from concurrent.futures import ThreadPoolExecutor
 
 from ..checkers.common import make_finding
@@ -29,24 +30,33 @@ _URL_RE = re.compile(r"https?://|www\.", re.IGNORECASE)
 
 _checker: SpellingChecker | None = None
 _checker_ready = False
+# Проверка выполняется в рабочих потоках, поэтому первое создание клиента
+# защищено блокировкой: иначе параллельные запросы оставят лишний открытый
+# клиент, на который уже никто не ссылается.
+_checker_lock = threading.Lock()
 
 
 def get_checker() -> SpellingChecker | None:
     global _checker, _checker_ready
-    if not _checker_ready:
-        _checker = create_checker_from_env()
-        _checker_ready = True
+    if _checker_ready:
+        return _checker
+    with _checker_lock:
+        if not _checker_ready:
+            _checker = create_checker_from_env()
+            _checker_ready = True
     return _checker
 
 
 def reset_checker() -> None:
-    """Сбрасывает клиент; используется в тестах."""
+    """Закрывает клиент; используется при остановке приложения и в тестах."""
     global _checker, _checker_ready
-    close = getattr(_checker, "close", None)
+    with _checker_lock:
+        checker = _checker
+        _checker = None
+        _checker_ready = False
+    close = getattr(checker, "close", None)
     if callable(close):
         close()
-    _checker = None
-    _checker_ready = False
 
 
 def check_spelling(document: DocumentModel, rule: Rule) -> list[Finding]:

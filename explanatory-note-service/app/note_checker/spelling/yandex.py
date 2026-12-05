@@ -45,6 +45,10 @@ class YandexSpellerChecker:
     def check(self, text: str) -> list[SpellError]:
         if not text.strip():
             return []
+        if self._client.is_closed:
+            # Клиент могли закрыть при остановке приложения; проверка должна
+            # деградировать так же мягко, как при недоступности сервиса.
+            raise SpellerUnavailable("Клиент Яндекс Спеллера уже закрыт")
         payload = {
             "text": text,
             "format": "plain",
